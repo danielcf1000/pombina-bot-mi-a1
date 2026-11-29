@@ -28,6 +28,12 @@ Sin Raspberry Pi, sin VPS, sin cuotas: un móvil del cajón, enchufado y conecta
 
 Los criterios son los de la pista (orientación 07/25, límites de viento medio, rachas, viento cruzado, racheo y lluvia) y se ajustan al principio de [`bot/viento.py`](bot/viento.py). La previsión viene de [Open-Meteo](https://open-meteo.com) (gratis, sin clave), con reintentos si el servicio falla un momento.
 
+Cada hora del parte dice también **cómo entra el viento al despegar** por la cabecera buena (de cara, 3/4 o cruzado, y por qué lado mirando en el sentido del despegue; por debajo de 4 km/h, "calma"):
+
+```
+`11h` 🟡 18 km/h · rachas 24 · NNO · 25: cruzado por la dcha (18)
+```
+
 ## Qué hace el servidor
 
 - **Nunca duerme**: el móvil se reiniciaba cada vez que la interfaz intentaba suspenderlo. Un servicio mantiene un *wakelock* permanente y la suspensión de systemd está bloqueada ([`servidor/servidor-sin-reposo.service`](servidor/servidor-sin-reposo.service)).
@@ -88,9 +94,15 @@ docs/         Guía completa para convertir el Mi A1 en servidor
 
 Comandos útiles: `systemctl status pombina-bot`, `journalctl -u pombina-bot -f`, `journalctl -t bateria-servidor`.
 
-## Extra: una web servida desde el móvil
+## Extra: Surf Galicia
 
-El mismo Mi A1 también publica por HTTPS, con **Tailscale Funnel**, la app **Surf Galicia** (una PWA con el parte de olas). El código y la guía están en su propio repo: [danielcf1000/surf-galicia](https://github.com/danielcf1000/surf-galicia).
+La app **Surf Galicia** (una PWA con el parte de olas) se sirvió un tiempo desde este Mi A1 con Tailscale Funnel; ahora se publica en **Netlify**. Código e historia en su propio repo: [danielcf1000/surf-galicia](https://github.com/danielcf1000/surf-galicia).
+
+## Decisiones / estado (29/11/2026)
+
+- **Tipo de viento por hora** en el parte (de cara / 3/4 / cruzado, con el lado). Hecho en el repo; **pendiente de desplegar en el Mi A1**.
+- **Surf Galicia ya no se sirve desde el Mi A1**: está en Netlify. Retirarla del móvil (desactivar Funnel y borrar `/srv/surf-galicia`; Tailscale se queda instalado) está **pendiente**: el 29/11 el móvil no respondía por la red.
+- **Parte de viento para el móvil**: se hará como página estática en Netlify que calcula el parte en el navegador con Open-Meteo y los mismos criterios que el bot (pendiente).
 
 ## Seguridad
 

@@ -22,6 +22,7 @@ L_VIENTO = 20         # km/h, viento medio
 L_RACHA = 30          # km/h
 L_CRUZADO = 12        # km/h
 L_RACHEO = 12         # km/h (racha − medio)
+CALMA = 4             # km/h: por debajo no se indica tipo de viento
 MARGEN = 0.50         # +50 % sobre el límite → "no recomendable"
 
 # "De maravilla": volable, sin lluvia y muy por debajo de los límites
@@ -95,6 +96,7 @@ class Hora:
     top: bool = False       # de maravilla
     pista: str = ""
     cruzado: float = 0.0
+    angulo: float = 0.0     # viento respecto al eje de despegue (−180..180, + = desde la derecha)
     lluvia: str = ""
 
     @property
@@ -112,6 +114,7 @@ def valorar(viento, racha, dir_, prob=0, mm=0.0, hora=0) -> Hora:
         if mejor is None or cara > mejor[1]:
             mejor = (cab, cara, cruz)
     h.pista, h.cruzado = pista(mejor[0]), mejor[2]
+    h.angulo = (dir_ - mejor[0] + 180) % 360 - 180
     racheo = racha - viento
     pruebas = [(viento, L_VIENTO), (racha, L_RACHA), (h.cruzado, L_CRUZADO), (racheo, L_RACHEO)]
     # Deriva hacia la zona de pilotos y la carretera
@@ -212,8 +215,22 @@ def resumen(horas: list[Hora]) -> tuple[list[str], int]:
     return [f"{ico} **{dia}**: no hay ningún hueco dentro de los límites."], nivel
 
 
+def tipo_viento(h: Hora) -> str:
+    """Cómo entra el viento al despegar por la cabecera buena.
+    El lado (dcha/izda) es mirando en el sentido del despegue."""
+    if r(h.viento) < CALMA:
+        return "calma"
+    a = abs(h.angulo)
+    lado = "dcha" if h.angulo > 0 else "izda"
+    if a <= 25:
+        return "de cara"
+    if a <= 65:
+        return f"3/4 por la {lado} ({r(h.cruzado)} cruzado)"
+    return f"cruzado por la {lado} ({r(h.cruzado)})"
+
+
 def linea_hora(h: Hora) -> str:
-    s = f"`{h.hora:02d}h` {h.icono} {r(h.viento)} km/h · rachas {r(h.racha)} · {punto(h.dir)}"
+    s = f"`{h.hora:02d}h` {h.icono} {r(h.viento)} km/h · rachas {r(h.racha)} · {punto(h.dir)} · {h.pista}: {tipo_viento(h)}"
     if h.lluvia:
         s += f" · 🌧️ {h.lluvia} ({h.prob}%)"
     return s
@@ -253,7 +270,7 @@ def embed_ahora(prev: dict, ahora: datetime) -> dict:
     lineas = [
         f"**Ahora ({c['time'][11:16]})**: {EMOJI[h.nivel]} **{estado}**",
         f"{r(h.viento)} km/h de {punto(h.dir)} · rachas {r(h.racha)} · "
-        f"cruzado {r(h.cruzado)} · despegue por la {h.pista}",
+        f"{tipo_viento(h)} · despegue por la {h.pista}",
         "",
     ]
     hoy = ahora.date()
